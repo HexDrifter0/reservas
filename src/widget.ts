@@ -5,7 +5,7 @@
 //
 // Builds its own dialog inside a shadow root so the site's CSS can't break it
 // (and it can't break the site). window.Reservas.open() opens it from code.
-import { addDays, localNow, type PublicConfig } from '../shared/slots';
+import { addDays, localNow, weekday, type PublicConfig } from '../shared/slots';
 import { niceDate, people, prettyPhone, shortDate } from '../shared/format';
 import { h, icon, SVG } from './dom';
 import CSS from './widget.css?inline';
@@ -81,7 +81,8 @@ declare global {
       }
       const today = localNow(c.tz).date;
       st = { party: Math.min(2, c.partyMax), date: today, time: '', zone: null, service: c.services[0]?.n ?? null, chips: [], extras: {}, step: 1, slots: null, sending: false, error: '', result: null };
-      if (opts.extra && c.extras.some((e) => e.id === opts.extra)) st.extras[opts.extra] = c.extras.find((e) => e.id === opts.extra)!.qty[0] ?? '';
+      const ex = opts.extra ? c.extras.find((e) => e.id === opts.extra) : undefined;
+      if (ex) st.extras[ex.id] = ex.qty[0] ?? '';
       if (!host.isConnected) document.body.append(host);
       dialog?.remove();
       dialog = h('dialog', { 'aria-labelledby': 'rsv-title', class: 'rsv' }) as HTMLDialogElement;
@@ -107,12 +108,14 @@ declare global {
   }
 
   async function firstOpenDay(c: PublicConfig): Promise<string> {
-    let d = localNow(c.tz).date;
-    for (let i = 0; i < 14; i++) {
+    const today = localNow(c.tz).date;
+    for (let i = 0; i <= Math.min(c.ahead, 13); i++) {
+      const d = addDays(today, i);
+      // Skip days we already know are closed, without asking the server.
+      if (c.closed.includes(d) || !c.hours[weekday(d)]?.length) continue;
       if ((await slotsFor(d)).length) return d;
-      d = addDays(d, 1);
     }
-    return localNow(c.tz).date;
+    return today;
   }
 
   async function loadSlots() {
@@ -158,8 +161,8 @@ declare global {
     const title = c.kind === 'mesa' ? 'Reservar mesa' : 'Pedir cita';
     if (st.step === 1) {
       const parties = Array.from({ length: Math.min(c.partyMax, 12) }, (_, i) => i + 1);
-      const days = Array.from({ length: Math.min(c.ahead + 1, 14) }, (_, i) => addDays(localNow(c.tz).date, i));
       const today = localNow(c.tz).date;
+      const days = Array.from({ length: Math.min(c.ahead + 1, 14) }, (_, i) => addDays(today, i));
       const dayName = (d: string) => (d === today ? 'Hoy' : d === addDays(today, 1) ? 'Mañana' : shortDate(d));
       const times =
         st.slots === null
