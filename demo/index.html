@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#faf7f2"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>Restaurante Demo · Reservas online</title><meta name="description" content="Demo del sistema de reservas: reserva una mesa y gestiónala desde el panel."></head>
+<body>
+<div class="demo-bar">Esto es una demo. Reserva una mesa y luego mírala en el <a href="/admin/?demo=1">panel del restaurante</a>.</div>
+<header class="hero">
+  <h1>Restaurante Demo</h1>
+  <p>Cocina de mercado en San Martín de la Vega. Terraza y comedor.</p>
+  <p><button class="btn primary" data-reservar type="button">Reservar mesa</button></p>
+</header>
+<main class="page">
+  <section class="card">
+    <h2>Cómo funciona</h2>
+    <ol class="steps">
+      <li>Pulsa <b>Reservar mesa</b>, elige personas, día y hora. Solo salen las horas libres.</li>
+      <li>Deja tu nombre y teléfono. Te llega un enlace para ver o cancelar.</li>
+      <li>En el <a href="/admin/?demo=1">panel</a> el restaurante la confirma con un toque y te avisa por WhatsApp.</li>
+      <li>Las confirmadas aparecen solas en su Google Calendar.</li>
+    </ol>
+  </section>
+  <section class="card info">
+    <h2>¿Encargas paella?</h2>
+    <p>Puedes dejarla pedida al reservar.</p>
+    <p><button class="btn" data-reservar="arroz" type="button">Reservar y encargar paella</button></p>
+  </section>
+  <p class="hint">Datos ficticios. Todo vuelve a su estado inicial cada noche. <a href="/privacidad.html">Privacidad</a></p>
+</main>
+<script src="/w.js" data-business="demo" defer></script>
+<script type="module" src="/src/page.ts"></script>
+</body>
+</html>
