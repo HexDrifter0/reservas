@@ -30,7 +30,9 @@ createServer(async (req, res) => {
     out.headers.forEach((v, k) => res.setHeader(k, v));
     return res.end(Buffer.from(await out.arrayBuffer()));
   }
-  let file = normalize(join(dist, decodeURIComponent(url.pathname)));
+  // Same rewrite as public/_redirects on Cloudflare Pages.
+  const path = /^\/r\/[^/.]+\/?$/.test(url.pathname) ? '/r/index.html' : url.pathname;
+  let file = normalize(join(dist, decodeURIComponent(path)));
   if (!file.startsWith(dist)) return res.writeHead(403).end();
   try {
     if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
