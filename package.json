@@ -1,0 +1,26 @@
+{
+  "name": "reservas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant table and appointment bookings for small local businesses, with an owner panel and a Google Calendar feed. Runs on the Cloudflare free tier.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "build": "vite build && vite build -c vite.widget.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "tenant": "node scripts/new-tenant.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
