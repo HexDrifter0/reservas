@@ -13,6 +13,7 @@ export default defineConfig({
         demo: resolve(__dirname, 'demo/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
         b: resolve(__dirname, 'b/index.html'),
+        r: resolve(__dirname, 'r/index.html'),
         privacidad: resolve(__dirname, 'privacidad.html'),
       },
     },
