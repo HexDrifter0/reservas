@@ -2,7 +2,7 @@
 // request of the day: data retention and the demo reset.
 import { addDays, localNow } from '../shared/slots';
 import { parseConfig, type TenantConfig, type TenantRow } from './config';
-import { DEMO_CONFIG, DEMO_PASSWORD, DEMO_SLUG, DEMO_USER, demoBookings } from './demo';
+import { DEMO_CONFIG, DEMO_ORIGINS, DEMO_PASSWORD, DEMO_SLUG, DEMO_USER, demoBookings } from './demo';
 import { hashPassword } from './password';
 import type { Env } from './env';
 import { randomToken } from './util';
@@ -31,7 +31,7 @@ async function prepare(env: Env, row: TenantRow, now: number): Promise<Tenant> {
   const today = localNow(cfg.tz, new Date(now * 1000));
   if (row.demo === 1 && row.demo_day !== today.date) {
     if (await resetDemo(env, row, today.date, now)) {
-      row = { ...row, config: JSON.stringify(DEMO_CONFIG), demo_day: today.date };
+      row = { ...row, config: JSON.stringify(DEMO_CONFIG), origins: JSON.stringify(DEMO_ORIGINS), demo_day: today.date };
       cfg = DEMO_CONFIG;
     }
   }
@@ -50,8 +50,8 @@ async function retention(env: Env, row: TenantRow, cfg: TenantConfig, today: str
 
 /** Puts the demo business back to its starting state. Only the request that wins the claim does it. */
 async function resetDemo(env: Env, row: TenantRow, today: string, now: number): Promise<boolean> {
-  const claim = await env.DB.prepare('UPDATE tenants SET demo_day = ?1, config = ?2 WHERE id = ?3 AND demo = 1 AND (demo_day IS NULL OR demo_day <> ?1)')
-    .bind(today, JSON.stringify(DEMO_CONFIG), row.id)
+  const claim = await env.DB.prepare('UPDATE tenants SET demo_day = ?1, config = ?2, origins = ?4 WHERE id = ?3 AND demo = 1 AND (demo_day IS NULL OR demo_day <> ?1)')
+    .bind(today, JSON.stringify(DEMO_CONFIG), row.id, JSON.stringify(DEMO_ORIGINS))
     .run();
   if ((claim.meta.changes ?? 0) === 0) return false;
   const insert = env.DB.prepare(
@@ -92,10 +92,11 @@ export async function ensureDemo(env: Env, now: number): Promise<void> {
   const have = await env.DB.prepare('SELECT 1 AS x FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE t.slug = ?1').bind(DEMO_SLUG).first();
   if (!have) {
     await env.DB.batch([
-      env.DB.prepare(`INSERT OR IGNORE INTO tenants (slug, name, config, origins, demo, created) VALUES (?1, 'Restaurante Demo', ?2, '[]', 1, ?3)`).bind(
+      env.DB.prepare(`INSERT OR IGNORE INTO tenants (slug, name, config, origins, demo, created) VALUES (?1, 'Restaurante Demo', ?2, ?4, 1, ?3)`).bind(
         DEMO_SLUG,
         JSON.stringify(DEMO_CONFIG),
         now,
+        JSON.stringify(DEMO_ORIGINS),
       ),
       env.DB.prepare(`INSERT OR IGNORE INTO users (tenant_id, username, pw, must_change, created) SELECT id, ?2, ?3, 0, ?4 FROM tenants WHERE slug = ?1`).bind(
         DEMO_SLUG,

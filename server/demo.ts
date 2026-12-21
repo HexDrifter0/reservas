@@ -97,3 +97,6 @@ export function demoBookings(today: string): DemoBooking[] {
     };
   });
 }
+
+/** Sites allowed to embed the demo widget (the demo pages on GitHub Pages). Restored on every daily reset. */
+export const DEMO_ORIGINS = ['https://hexdrifter0.github.io'];
