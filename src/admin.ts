@@ -309,7 +309,7 @@ function card(b: Booking, showDate: boolean): HTMLElement {
     details.length ? h('p', { class: 'b-details' }, details.join(' · ')) : null,
     b.notes ? h('p', { class: 'b-note' }, h('span', { class: 'label' }, 'Cliente: '), b.notes) : null,
     b.ownerNote ? h('p', { class: 'b-note own' }, h('span', { class: 'label' }, 'Nota interna: '), b.ownerNote) : null,
-    b.source === 'phone' ? h('p', { class: 'b-src' }, 'Apuntada a mano') : null,
+    b.source === 'phone' ? h('p', { class: 'b-src' }, 'Apuntada a mano') : h('p', { class: 'b-src' }, `Web · ref. ${b.id.slice(0, 6).toUpperCase()}`),
     h('div', { class: 'b-actions' }, actions),
   );
 }
@@ -535,6 +535,36 @@ function renderSettings(main: HTMLElement) {
 
   // Calendar
   const out = h('div', { class: 'stack' });
+  const link = `${location.origin}/r/${me.business.slug}`;
+  const greeting = `¡Hola! Gracias por escribir a ${me.business.name}. Para ${me.business.kind === 'mesa' ? 'reservar mesa' : 'pedir cita'} en un minuto, entra aquí: ${link}`;
+  const copy = (text: string, done: string) => async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(done);
+    } catch {
+      toast('No se ha podido copiar. Mantén pulsado el texto para copiarlo.');
+    }
+  };
+  const share = h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'Enlace de reservas'),
+    h('p', { class: 'hint' }, 'Tu página para reservar. Ponla en WhatsApp, Instagram y Google Maps.'),
+    h('p', {}, h('a', { href: link, target: '_blank', rel: 'noopener', class: 'mono' }, link)),
+    h('p', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: copy(link, 'Enlace copiado') }, 'Copiar enlace')),
+    h('h3', {}, 'Mensaje de bienvenida de WhatsApp Business'),
+    h('p', { class: 'quote' }, greeting),
+    h('p', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: copy(greeting, 'Mensaje copiado') }, 'Copiar mensaje')),
+    h(
+      'ol',
+      { class: 'steps' },
+      h('li', {}, 'Abre WhatsApp Business (la app gratis, con el número del negocio).'),
+      h('li', {}, 'Herramientas para la empresa → Mensaje de bienvenida → actívalo.'),
+      h('li', {}, 'Borra el texto que trae, pega este mensaje y guarda.'),
+    ),
+    h('p', { class: 'hint small' }, 'Así, quien escriba por primera vez (o tras 14 días sin hablar) recibe el enlace solo. Tú confirmas aquí con un toque.'),
+  );
+
   const calendar = h(
     'section',
     { class: 'card' },
@@ -598,7 +628,7 @@ function renderSettings(main: HTMLElement) {
           renderSettings(main);
         }),
   );
-  main.replaceChildren(h('div', { class: 'settings' }, closed, hours, rules, calendar, user, pw));
+  main.replaceChildren(h('div', { class: 'settings' }, share, closed, hours, rules, calendar, user, pw));
 }
 
 // ---------------------------------------------------------------- boot

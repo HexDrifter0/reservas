@@ -322,6 +322,17 @@ declare global {
     }
   }
 
+  function when(c: PublicConfig): string {
+    return `${niceDate(st.date)} a las ${st.time}${c.kind === 'mesa' ? `, ${people(st.party)}` : st.service ? `, ${st.service}` : ''}`;
+  }
+  /** Text the customer sends to their own chat (or anyone) to keep the booking at hand. */
+  function selfText(c: PublicConfig, link: string): string {
+    return `${c.kind === 'mesa' ? 'Mi reserva' : 'Mi cita'} en ${c.name}: ${when(c)}.${c.address ? `\n${c.address}` : ''}\nVer o cancelar: ${link}`;
+  }
+  function bizText(c: PublicConfig, id: string): string {
+    return `Hola, acabo de ${c.kind === 'mesa' ? 'reservar' : 'pedir cita'} desde la web: ${when(c)} (ref. ${id.slice(0, 6).toUpperCase()}).`;
+  }
+
   function renderDone(c: PublicConfig) {
     const r = st.result!;
     const confirmed = r.status === 'confirmed';
@@ -337,6 +348,10 @@ declare global {
           : h('p', {}, `${c.name} la revisa y te confirma por WhatsApp o llamada. Hasta entonces no está confirmada.`),
         h('p', {}, h('a', { href: link, target: '_blank', rel: 'noopener' }, 'Ver o cancelar mi reserva')),
         h('p', { class: 'muted small' }, 'Guarda ese enlace: es solo tuyo.'),
+        h('p', {}, h('a', { class: 'wa', href: `https://wa.me/?text=${encodeURIComponent(selfText(c, link))}`, target: '_blank', rel: 'noopener' }, 'Enviármelo por WhatsApp')),
+        c.whatsapp
+          ? h('p', {}, h('a', { class: 'wa alt', href: `https://wa.me/${c.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(bizText(c, r.id))}`, target: '_blank', rel: 'noopener' }, `Escribir a ${c.name}`))
+          : null,
       ),
       h('div', { class: 'foot' }, h('button', { class: 'go', type: 'button', onclick: () => dialog?.close() }, 'Listo')),
     );

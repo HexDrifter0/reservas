@@ -152,3 +152,5 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 }
 @media (max-width: 26rem) { .grid2 { grid-template-columns: 1fr; } }
 .center-row { justify-content: center; }
+.quote { background: var(--bg, #faf7f2); border-left: 3px solid var(--line, #ddd); padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; text-wrap: pretty; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
