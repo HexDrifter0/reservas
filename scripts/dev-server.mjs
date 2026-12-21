@@ -10,6 +10,11 @@ const vite = await createVite({ server: { middlewareMode: true, hmr: false, ws: 
 const { route } = await vite.ssrLoadModule('/server/router.ts');
 const { fakeD1 } = await vite.ssrLoadModule('/test/fakes.ts');
 const env = { DB: fakeD1(), RL_SALT: 'dev-only-salt' };
+// RSV_SQL=/path/file.sql loads extra businesses (output of `npm run tenant`).
+if (process.env.RSV_SQL) {
+  await route(new Request('http://localhost/api/health'), env);
+  env.DB.exec(await readFile(process.env.RSV_SQL, 'utf8'));
+}
 const dist = new URL('../dist/', import.meta.url).pathname;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 
