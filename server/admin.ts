@@ -158,6 +158,40 @@ export async function changePassword(request: Request, env: Env, now: number): P
   return json(200, { ok: true }, { 'Set-Cookie': setCookie(token, LIMITS.sessionSeconds) });
 }
 
+export const USERNAME = /^[a-z0-9._-]{3,40}$/;
+
+/** POST /api/admin/username {current, username} -> renames the owner's login. */
+export async function changeUsername(request: Request, env: Env, now: number): Promise<Response> {
+  const ctx = await writer(request, env, now);
+  if (ctx instanceof Response) return ctx;
+  if (ctx.t.row.demo) return fail(403, 'demo');
+  const body = await readBody(request);
+  if (!body || typeof body.current !== 'string' || body.current.length > 128 || typeof body.username !== 'string') return fail(400, 'bad_request');
+  const tag = await clientTag(request, env);
+  if (await atLimit(env, `login:${tag}`, LIMITS.loginPerIp15, 900, now)) return fail(429, 'rate_limited');
+  if (!(await verifyPassword(body.current, ctx.user.pw))) {
+    await overLimit(env, `login:${tag}`, LIMITS.loginPerIp15, 900, now);
+    return fail(401, 'bad_credentials');
+  }
+  const username = body.username.trim().toLowerCase();
+  if (!USERNAME.test(username)) return fail(400, 'username_invalid');
+  if (username === ctx.user.username) return fail(400, 'username_same');
+  const taken = await env.DB.prepare('SELECT 1 FROM users WHERE tenant_id = ?1 AND username = ?2').bind(ctx.user.tenant_id, username).first();
+  if (taken) return fail(409, 'username_taken');
+  const token = randomToken(32);
+  try {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET username = ?1 WHERE id = ?2').bind(username, ctx.user.id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(ctx.user.id),
+      env.DB.prepare('INSERT INTO sessions (hash, user_id, tenant_id, created, seen) VALUES (?1, ?2, ?3, ?4, ?4)').bind(await sha256Hex(token), ctx.user.id, ctx.user.tenant_id, now),
+    ]);
+  } catch {
+    // UNIQUE (tenant_id, username) caught a rename racing this one.
+    return fail(409, 'username_taken');
+  }
+  return json(200, { ok: true, username }, { 'Set-Cookie': setCookie(token, LIMITS.sessionSeconds) });
+}
+
 /** GET /api/admin/bookings?from=YYYY-MM-DD&to=YYYY-MM-DD */
 export async function listBookings(request: Request, env: Env, now: number): Promise<Response> {
   const ctx = await session(request, env, now);

@@ -28,6 +28,7 @@ const ROUTES: [string, RegExp, Handler][] = [
   ['POST', /^\/api\/admin\/logout$/, (r, e) => admin.logout(r, e)],
   ['GET', /^\/api\/admin\/me$/, (r, e, n) => admin.me(r, e, n)],
   ['POST', /^\/api\/admin\/password$/, (r, e, n) => admin.changePassword(r, e, n)],
+  ['POST', /^\/api\/admin\/username$/, (r, e, n) => admin.changeUsername(r, e, n)],
   ['GET', /^\/api\/admin\/bookings$/, (r, e, n) => admin.listBookings(r, e, n)],
   ['GET', /^\/api\/admin\/pending$/, (r, e, n) => admin.listPending(r, e, n)],
   ['POST', /^\/api\/admin\/bookings$/, (r, e, n) => admin.addBooking(r, e, n)],
