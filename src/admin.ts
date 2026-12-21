@@ -142,9 +142,34 @@ function passwordForm(first: boolean) {
   return form;
 }
 
+function usernameForm(current: string, done: (u: string) => void) {
+  const err = h('p', { class: 'form-error', role: 'alert' });
+  const form = h(
+    'form',
+    { class: 'stack', novalidate: true },
+    h('label', {}, 'Usuario nuevo', h('input', { name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, minlength: 3, maxlength: 40, value: current }), h('small', {}, 'Minúsculas, números, punto o guion.')),
+    h('label', {}, 'Contraseña actual', h('input', { name: 'current', type: 'password', autocomplete: 'current-password', required: true })),
+    err,
+    h('button', { class: 'btn primary', type: 'submit' }, 'Guardar usuario'),
+  );
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = new FormData(form);
+    err.textContent = '';
+    try {
+      const r = await api<{ username: string }>('/api/admin/username', { body: { current: f.get('current'), username: f.get('username') } });
+      toast(`Usuario cambiado a «${r.username}». Las demás sesiones se han cerrado.`);
+      done(r.username);
+    } catch (e) {
+      err.textContent = errorText(e);
+    }
+  });
+  return form;
+}
+
 function showChangePassword(first: boolean) {
   app.replaceChildren(
-    h('main', { class: 'center' }, h('div', { class: 'card login' }, h('h1', {}, 'Pon tu contraseña'), h('p', { class: 'hint' }, 'Es tu primera vez. Cambia la contraseña que te dimos por una tuya.'), passwordForm(first))),
+    h('main', { class: 'center' }, h('div', { class: 'card login' }, h('h1', {}, 'Pon tu contraseña'), h('p', { class: 'hint' }, 'Es tu primera vez. Cambia la contraseña que te dimos por una tuya. El usuario lo puedes cambiar luego en Ajustes.'), passwordForm(first))),
   );
 }
 
@@ -562,7 +587,18 @@ function renderSettings(main: HTMLElement) {
   );
 
   const pw = h('section', { class: 'card' }, h('h2', {}, 'Contraseña'), me.business.demo ? h('p', { class: 'muted' }, 'En la demo no se puede cambiar.') : passwordForm(false));
-  main.replaceChildren(h('div', { class: 'settings' }, closed, hours, rules, calendar, pw));
+  const user = h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'Usuario'),
+    me.business.demo
+      ? h('p', { class: 'muted' }, 'En la demo no se puede cambiar.')
+      : usernameForm(me.username, (u) => {
+          me.username = u;
+          renderSettings(main);
+        }),
+  );
+  main.replaceChildren(h('div', { class: 'settings' }, closed, hours, rules, calendar, user, pw));
 }
 
 // ---------------------------------------------------------------- boot
