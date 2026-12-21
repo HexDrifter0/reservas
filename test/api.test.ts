@@ -456,3 +456,34 @@ describe('global sweep', () => {
     expect(cleanText('Ana\u202Egnp.exe', 60)).toBe('Anagnp.exe');
   });
 });
+
+describe('username change', () => {
+  it('needs the current password, is unique per business, rotates the session', async () => {
+    const env = makeEnv();
+    await addTenant(env);
+    await addTenant(env, 'otro-bar');
+    const a = await loginAs(env);
+    const b = await loginAs(env);
+    const send = (body: object, cookie = a.cookie) => call(env, '/api/admin/username', { body, cookie });
+    expect((await send({ current: 'nope', username: 'nuevo' })).status).toBe(401);
+    expect((await send({ current: 'correct horse battery', username: 'A B' })).data.error).toBe('username_invalid');
+    expect((await send({ current: 'correct horse battery', username: 'pepe' })).data.error).toBe('username_same');
+    await env.DB.prepare("INSERT INTO users (tenant_id, username, pw, must_change, created) SELECT id, 'ocupado', 'x', 0, 0 FROM tenants WHERE slug = 'bar-pepe'").run();
+    expect((await send({ current: 'correct horse battery', username: 'ocupado' })).status).toBe(409);
+    const ok = await send({ current: 'correct horse battery', username: 'Lindero.Admin' });
+    expect(ok.status).toBe(200);
+    expect(ok.data.username).toBe('lindero.admin');
+    const fresh = (ok.res.headers.get('Set-Cookie') ?? '').split(';')[0] ?? '';
+    expect((await call(env, '/api/admin/me', { cookie: a.cookie })).status).toBe(401);
+    expect((await call(env, '/api/admin/me', { cookie: b.cookie })).status).toBe(401);
+    expect((await call(env, '/api/admin/me', { cookie: fresh })).data.username).toBe('lindero.admin');
+    expect((await loginAs(env, 'bar-pepe', 'pepe', 'correct horse battery')).status).toBe(401);
+    expect((await loginAs(env, 'bar-pepe', 'lindero.admin', 'correct horse battery')).status).toBe(200);
+  });
+
+  it('is blocked on the demo', async () => {
+    const env = makeEnv();
+    const a = await loginAs(env, 'demo', 'demo', 'demo-reservas');
+    expect((await call(env, '/api/admin/username', { body: { current: 'demo-reservas', username: 'hack' }, cookie: a.cookie })).status).toBe(403);
+  });
+});
