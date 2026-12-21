@@ -226,7 +226,8 @@ describe('owner panel', () => {
     await addTenant(env);
     for (let i = 0; i < LIMITS.lockAfter; i++) await call(env, '/api/admin/login', { body: { business: 'bar-pepe', username: 'pepe', password: 'nope-nope-nope' }, ip: `198.51.100.${i}` });
     const locked = await loginAs(env);
-    expect(locked.data.error).toBe('locked');
+    expect(locked.status).toBe(401);
+    expect(locked.data.error).toBe('bad_credentials');
     const later = await loginAs(env, 'bar-pepe', 'pepe', 'correct horse battery', NOW + LIMITS.lockSeconds + 1);
     expect(later.status).toBe(200);
 
