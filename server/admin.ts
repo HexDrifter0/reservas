@@ -148,12 +148,14 @@ export async function changePassword(request: Request, env: Env, now: number): P
   const problem = passwordProblem(body.next, ctx.user.username);
   if (problem) return fail(400, problem);
   if (body.next === body.current) return fail(400, 'password_same');
+  // Sign out every device, this one included, and give this device a fresh session.
+  const token = randomToken(32);
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pw = ?1, must_change = 0 WHERE id = ?2').bind(await hashPassword(body.next as string), ctx.user.id),
-    // Sign out every other device.
-    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1 AND hash <> ?2').bind(ctx.user.id, ctx.sessionHash),
+    env.DB.prepare('UPDATE users SET pw = ?1, must_change = 0, fails = 0, locked_until = 0 WHERE id = ?2').bind(await hashPassword(body.next as string), ctx.user.id),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(ctx.user.id),
+    env.DB.prepare('INSERT INTO sessions (hash, user_id, tenant_id, created, seen) VALUES (?1, ?2, ?3, ?4, ?4)').bind(await sha256Hex(token), ctx.user.id, ctx.user.tenant_id, now),
   ]);
-  return json(200, { ok: true });
+  return json(200, { ok: true }, { 'Set-Cookie': setCookie(token, LIMITS.sessionSeconds) });
 }
 
 /** GET /api/admin/bookings?from=YYYY-MM-DD&to=YYYY-MM-DD */

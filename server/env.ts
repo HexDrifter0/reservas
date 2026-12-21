@@ -10,6 +10,8 @@ export interface Env {
 }
 
 export const LIMITS = {
+  /** Valid calendar-feed fetches per business per hour. */
+  icsPerTenantHour: 120,
   /** Request body cap (bytes). */
   maxBody: 16 * 1024,
   /** Online bookings per IP per hour. */

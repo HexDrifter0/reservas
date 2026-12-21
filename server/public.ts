@@ -1,11 +1,11 @@
 // Customer-facing API: business config, free times, new bookings, and the
 // private link where a customer checks or cancels their booking.
-import { localNow, slotsFor, toMinutes, toUtc, isDate } from '../shared/slots';
+import { slotsFor, toMinutes, toUtc, isDate } from '../shared/slots';
 import { parseOrigins, publicConfig, SLUG } from './config';
 import { ACTIVE, dayLoad, hasRoom, parseBooking, roomSql, BOOKING_COLS, type BookingRow } from './bookings';
 import { LIMITS, type Env } from './env';
 import { tenantById, tenantBySlug, type Tenant } from './tenant';
-import { atLimit, BOOKING_ID, clientTag, fail, json, overLimit, randomToken, readBody, safeEqual, sha256Hex, TOKEN, type Json } from './util';
+import { atLimit, BOOKING_ID, clientTag, fail, json, overLimit, randomToken, readBody, safeEqual, sameOrigin, sha256Hex, TOKEN, type Json } from './util';
 
 /** CORS headers for the business's own websites (and this deployment). Empty when the origin isn't allowed. */
 export function corsFor(request: Request, t: Tenant | null): Record<string, string> {
@@ -105,7 +105,7 @@ export async function createBooking(request: Request, env: Env, slug: string, no
   if ('bad' in input) return err(400, 'invalid', { field: input.bad });
 
   // The time must be one the business really offers on that day (hours, notice, closed days).
-  const today = localNow(t.cfg.tz, new Date(now * 1000));
+  const today = t.today;
   if (!slotsFor(t.cfg, input.date, input.dur, today).includes(input.time)) return err(409, 'slot_unavailable');
 
   const id = randomToken(12);
@@ -194,7 +194,7 @@ function customerView(row: BookingRow, t: Tenant, now: number) {
 
 /** POST /api/b/:id  { token } -> the customer's booking */
 export async function viewBooking(request: Request, env: Env, id: string, now: number): Promise<Response> {
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return fail(403, 'bad_origin');
+  if (!sameOrigin(request)) return fail(403, 'bad_origin');
   const r = await byToken(request, env, id, now);
   if (r instanceof Response) return r;
   return json(200, customerView(r.row, r.t, now));
@@ -202,7 +202,7 @@ export async function viewBooking(request: Request, env: Env, id: string, now: n
 
 /** POST /api/b/:id/cancel  { token } */
 export async function cancelBooking(request: Request, env: Env, id: string, now: number): Promise<Response> {
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return fail(403, 'bad_origin');
+  if (!sameOrigin(request)) return fail(403, 'bad_origin');
   const r = await byToken(request, env, id, now);
   if (r instanceof Response) return r;
   const view = customerView(r.row, r.t, now);

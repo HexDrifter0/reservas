@@ -1,7 +1,7 @@
 // Private calendar feed (iCalendar) of confirmed bookings. The owner adds the
 // secret URL to Google Calendar "From URL"; no Google account access needed.
 import { addDays, toUtc } from '../shared/slots';
-import type { BookingRow } from './bookings';
+import { BOOKING_COLS, type BookingRow } from './bookings';
 import { LIMITS, type Env } from './env';
 import { SLUG } from './config';
 import { tenantBySlug } from './tenant';
@@ -13,8 +13,9 @@ export function icsText(s: string): string {
 }
 
 /** Folds a content line at 75 octets, without splitting UTF-8 characters. */
+const enc = new TextEncoder();
+
 export function fold(line: string): string {
-  const enc = new TextEncoder();
   const out: string[] = [];
   let cur = '';
   let bytes = 0;
@@ -77,8 +78,10 @@ export async function feed(request: Request, env: Env, slug: string, file: strin
     await overLimit(env, `badtok:${tag}`, LIMITS.badTokenPerIpHour, 3600, now);
     return fail(404, 'not_found');
   }
+  // Calendar apps poll every few minutes to hours; anything far beyond that is abuse.
+  if (await overLimit(env, `ics:${t.row.id}`, LIMITS.icsPerTenantHour, 3600, now)) return fail(429, 'rate_limited');
   const rows = await env.DB.prepare(
-    `SELECT id, date, time, dur, party, name, phone, zone, service, chips, extras, notes, owner_note, status, source, created, updated
+    `SELECT ${BOOKING_COLS}
      FROM bookings WHERE tenant_id = ?1 AND status = 'confirmed' AND date >= ?2 ORDER BY date, time LIMIT 3000`,
   )
     .bind(t.row.id, addDays(t.today.date, -14))

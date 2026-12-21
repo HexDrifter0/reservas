@@ -1,5 +1,5 @@
 // Booking rows, input checking and the capacity rule.
-import { durationFor, isDate, isTime } from '../shared/slots';
+import { durationFor, isDate, isTime, toMinutes } from '../shared/slots';
 import type { TenantConfig } from './config';
 import type { Env } from './env';
 import { cleanText, normalizePhone } from './util';
@@ -140,8 +140,8 @@ export async function dayLoad(env: Env, tenantId: number, date: string): Promise
     .bind(tenantId, date)
     .all<{ time: string; dur: number; party: number }>();
   return (rows.results ?? []).map((r) => {
-    const [h, m] = r.time.split(':').map(Number) as [number, number];
-    return { start: h * 60 + m, end: h * 60 + m + r.dur, party: r.party };
+    const start = toMinutes(r.time);
+    return { start, end: start + r.dur, party: r.party };
   });
 }
 
