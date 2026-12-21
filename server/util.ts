@@ -4,7 +4,8 @@ import { LIMITS, type Env } from './env';
 
 export type Json = Record<string, unknown>;
 
-const BASE_HEADERS = {
+export const BASE_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -27,8 +28,26 @@ export async function readBody(request: Request): Promise<Json | null> {
   if (len !== null && (!/^\d{1,9}$/.test(len) || Number(len) > LIMITS.maxBody)) return null;
   const type = request.headers.get('Content-Type') ?? '';
   if (!type.toLowerCase().startsWith('application/json')) return null;
-  const text = await request.text();
-  if (text.length > LIMITS.maxBody) return null;
+  // Count real bytes while streaming, so a chunked body without Content-Length can't be big.
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > LIMITS.maxBody) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+  const all = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) { all.set(c, off); off += c.byteLength; }
+  const text = new TextDecoder().decode(all);
   try {
     const v = JSON.parse(text) as unknown;
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : null;

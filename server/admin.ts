@@ -83,18 +83,20 @@ export async function login(request: Request, env: Env, now: number): Promise<Re
         .first<UserRow>()
     : null;
 
-  if (user && user.locked_until > now) {
-    await overLimit(env, `login:${tag}`, LIMITS.loginPerIp15, 900, now);
-    return fail(429, 'locked', { retryAfter: user.locked_until - now });
-  }
-  // Same work whether or not the user exists, so timing doesn't reveal usernames.
+  // Same work whether or not the user exists or is locked, and the same answer,
+  // so neither timing nor status reveals which usernames exist.
   const ok = await verifyPassword(password, user?.pw ?? DUMMY_HASH);
-  if (!user || !ok) {
+  const locked = !!user && user.locked_until > now;
+  if (!user || !ok || locked) {
     await overLimit(env, `login:${tag}`, LIMITS.loginPerIp15, 900, now);
-    if (user) {
-      const fails = user.fails + 1;
-      const lock = fails >= LIMITS.lockAfter ? now + LIMITS.lockSeconds : 0;
-      await env.DB.prepare('UPDATE users SET fails = ?1, locked_until = ?2 WHERE id = ?3').bind(lock ? 0 : fails, lock, user.id).run();
+    if (user && !locked) {
+      // Atomic, so parallel attempts can't get more tries than lockAfter.
+      await env.DB.prepare(
+        `UPDATE users SET
+           locked_until = CASE WHEN fails + 1 >= ?1 THEN ?2 ELSE locked_until END,
+           fails = CASE WHEN fails + 1 >= ?1 THEN 0 ELSE fails + 1 END
+         WHERE id = ?3`,
+      ).bind(LIMITS.lockAfter, now + LIMITS.lockSeconds, user.id).run();
     }
     return fail(401, 'bad_credentials');
   }

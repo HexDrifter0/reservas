@@ -108,15 +108,6 @@ export async function createBooking(request: Request, env: Env, slug: string, no
   const today = localNow(t.cfg.tz, new Date(now * 1000));
   if (!slotsFor(t.cfg, input.date, input.dur, today).includes(input.time)) return err(409, 'slot_unavailable');
 
-  const active = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ?1 AND phone = ?2 AND status IN ('pending', 'confirmed') AND date >= ?3`,
-  )
-    .bind(t.row.id, input.phone, today.date)
-    .first<{ n: number }>();
-  if ((active?.n ?? 0) >= LIMITS.activePerPhone) return err(429, 'too_many_active');
-
-  if (await overLimit(env, `book:t:${t.row.id}`, LIMITS.bookPerTenantDay, 86_400, now)) return err(429, 'busy');
-
   const id = randomToken(12);
   const token = randomToken(32);
   const status = t.cfg.autoConfirm ? 'confirmed' : 'pending';
@@ -126,7 +117,8 @@ export async function createBooking(request: Request, env: Env, slug: string, no
   const res = await env.DB.prepare(
     `INSERT INTO bookings (id, tenant_id, date, time, dur, party, name, phone, zone, service, chips, extras, notes, owner_note, status, source, token_hash, created, updated)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, '', ?14, 'web', ?15, ?16, ?16
-     WHERE ${roomSql(t.cfg.kind, { t: 2, d: 3, s: 17, e: 18, load: 19, cap: 20 })}`,
+     WHERE ${roomSql(t.cfg.kind, { t: 2, d: 3, s: 17, e: 18, load: 19, cap: 20 })}
+       AND (SELECT COUNT(*) FROM bookings WHERE tenant_id = ?2 AND phone = ?8 AND status IN ('pending', 'confirmed') AND date >= ?22) < ?21`,
   )
     .bind(
       id,
@@ -149,9 +141,19 @@ export async function createBooking(request: Request, env: Env, slug: string, no
       start + input.dur,
       places,
       t.cfg.capacity,
+      LIMITS.activePerPhone,
+      today.date,
     )
     .run();
-  if ((res.meta.changes ?? 0) === 0) return err(409, 'full');
+  if ((res.meta.changes ?? 0) === 0) {
+    // Tell the two reasons apart only after the atomic insert failed.
+    const active = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ?1 AND phone = ?2 AND status IN ('pending', 'confirmed') AND date >= ?3`,
+    ).bind(t.row.id, input.phone, today.date).first<{ n: number }>();
+    return (active?.n ?? 0) >= LIMITS.activePerPhone ? err(429, 'too_many_active') : err(409, 'full');
+  }
+  // Only real bookings count against the business's daily quota.
+  await overLimit(env, `book:t:${t.row.id}`, LIMITS.bookPerTenantDay, 86_400, now);
   return json(201, { id, token, status, date: input.date, time: input.time, party: input.party, dur: input.dur }, cors);
 }
 

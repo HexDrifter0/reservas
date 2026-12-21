@@ -86,6 +86,7 @@ export async function feed(request: Request, env: Env, slug: string, file: strin
   const body = buildIcs(t.row.name, t.cfg.tz, new URL(request.url).hostname, rows.results ?? [], now, t.cfg.kind);
   return new Response(body, {
     headers: {
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       'Content-Type': 'text/calendar; charset=utf-8',
       'Cache-Control': 'private, max-age=300',
       'X-Robots-Tag': 'noindex',
