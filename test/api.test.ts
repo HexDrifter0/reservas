@@ -487,3 +487,17 @@ describe('username change', () => {
     expect((await call(env, '/api/admin/username', { body: { current: 'demo-reservas', username: 'hack' }, cookie: a.cookie })).status).toBe(403);
   });
 });
+
+describe('demo origins', () => {
+  it('lets the GitHub Pages demos embed the demo widget, also after the daily reset', async () => {
+    const env = makeEnv();
+    const gh = 'https://hexdrifter0.github.io';
+    const a = await call(env, '/api/t/demo', { origin: gh });
+    expect(a.res.headers.get('Access-Control-Allow-Origin')).toBe(gh);
+    await env.DB.prepare("UPDATE tenants SET origins = '[]' WHERE slug = 'demo'").run();
+    const b = await call(env, '/api/t/demo', { origin: gh, now: NOW + 86_400 });
+    expect(b.res.headers.get('Access-Control-Allow-Origin')).toBe(gh);
+    const evil = await call(env, '/api/t/demo', { origin: 'https://evil.example', now: NOW + 86_400 });
+    expect(evil.res.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+});
