@@ -74,3 +74,23 @@ DELETE FROM tenants WHERE slug = 'el-lindero';
 ```
 
 Borra en cascada usuarios, sesiones y reservas. Avisa al negocio por escrito de que sus datos se han borrado (lo pide el anexo).
+
+## Reservas por WhatsApp (gratis)
+
+Sirve para cualquier negocio con WhatsApp Business: peluquería, estética, taller, restaurante.
+
+1. **Enlace de reservas:** cada negocio tiene una página corta, `https://reservas-hex.pages.dev/r/<slug>`. Está en el panel, en Ajustes → Enlace de reservas, con botón de copiar.
+2. **Mensaje de bienvenida:** en esa misma tarjeta hay un texto listo. En la app gratis de WhatsApp Business: Herramientas para la empresa → Mensaje de bienvenida → activar → pegar → guardar. Quien escriba por primera vez (o tras 14 días sin hablar) recibe el enlace solo.
+3. **Después de reservar,** el cliente ve "Enviármelo por WhatsApp" (se manda los datos y el enlace de cancelar a sí mismo o a quien quiera) y, si el negocio tiene WhatsApp, "Escribir a <negocio>" con la referencia de la reserva. Esa referencia (6 letras) sale en cada reserva del panel.
+4. **Confirmar:** el dueño confirma en el panel y el aviso sale desde su propio WhatsApp con un toque.
+
+Todo sin API de Meta, sin coste y sin que el número cambie de app.
+
+### Más adelante (no hecho): WhatsApp Cloud API
+
+Para que el propio WhatsApp responda con huecos libres y confirme solo:
+
+- Número en WhatsApp Cloud API (Meta for Developers, cuenta de empresa verificada). Ese número deja de poder usarse en la app normal.
+- Un Worker con webhook (`/api/wa/<slug>`) que verifique la firma `X-Hub-Signature-256`, lea el mensaje, ofrezca horas con mensajes interactivos (lista/botones) y cree la reserva con la misma API.
+- Avisos fuera de la ventana de 24 h solo con plantillas aprobadas; Meta cobra por conversación iniciada por el negocio (las de servicio que abre el cliente son gratis dentro de esas 24 h, según sus condiciones actuales; revisar antes de vender).
+- Token y secreto del webhook como secretos de Cloudflare, nunca en el repo.
