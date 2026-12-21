@@ -1,0 +1,29 @@
+{
+  "slug": "bar-ejemplo",
+  "name": "Bar Ejemplo",
+  "username": "dueno",
+  "origins": ["https://bar-ejemplo.es", "https://www.bar-ejemplo.es"],
+  "config": {
+    "kind": "mesa",
+    "tz": "Europe/Madrid",
+    "hours": [[], ["13:00-16:00", "20:30-23:30"], ["13:00-16:00", "20:30-23:30"], ["13:00-16:00", "20:30-23:30"], ["13:00-16:00", "20:30-00:00"], ["13:00-16:30", "20:30-00:00"], ["13:00-16:30"]],
+    "step": 30,
+    "dur": 90,
+    "lead": 60,
+    "ahead": 60,
+    "partyMax": 8,
+    "capacity": 40,
+    "autoConfirm": false,
+    "zones": ["Terraza", "Dentro", "Me da igual"],
+    "chips": ["Trona para bebé", "Carrito", "Silla de ruedas", "Celiaco", "Vegetariano", "Cumpleaños"],
+    "extras": [],
+    "services": [],
+    "closed": [],
+    "phone": "+34910000000",
+    "whatsapp": null,
+    "address": "Calle Ejemplo, 1, 28330 San Martín de la Vega",
+    "privacyUrl": "https://bar-ejemplo.es/privacidad.html",
+    "retentionDays": 90,
+    "turnstile": false
+  }
+}

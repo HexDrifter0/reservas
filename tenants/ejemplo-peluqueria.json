@@ -1,0 +1,29 @@
+{
+  "slug": "pelu-ejemplo",
+  "name": "Peluquería Ejemplo",
+  "username": "duena",
+  "origins": ["https://pelu-ejemplo.es"],
+  "config": {
+    "kind": "cita",
+    "tz": "Europe/Madrid",
+    "hours": [[], ["09:30-14:00", "16:30-20:00"], ["09:30-14:00", "16:30-20:00"], ["09:30-14:00", "16:30-20:00"], ["09:30-14:00", "16:30-20:00"], ["09:30-14:00", "16:30-20:00"], ["09:00-14:00"]],
+    "step": 15,
+    "dur": 30,
+    "lead": 120,
+    "ahead": 45,
+    "partyMax": 1,
+    "capacity": 2,
+    "autoConfirm": false,
+    "zones": [],
+    "chips": [],
+    "extras": [],
+    "services": [{ "n": "Corte", "dur": 30 }, { "n": "Corte y peinado", "dur": 45 }, { "n": "Tinte", "dur": 90 }, { "n": "Mechas", "dur": 120 }],
+    "closed": [],
+    "phone": "+34910000001",
+    "whatsapp": "+34600000001",
+    "address": "Calle Ejemplo, 2, 28330 San Martín de la Vega",
+    "privacyUrl": "https://pelu-ejemplo.es/privacidad.html",
+    "retentionDays": 90,
+    "turnstile": false
+  }
+}
