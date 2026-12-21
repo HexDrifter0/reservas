@@ -284,7 +284,11 @@ describe('owner panel', () => {
     expect(wrong.status).toBe(401);
     const ok = await call(env, '/api/admin/password', { body: { current: 'correct horse battery', next: 'a much better passphrase' }, cookie: a.cookie });
     expect(ok.status).toBe(200);
-    expect((await call(env, '/api/admin/bookings', { cookie: a.cookie })).status).toBe(200);
+    // The session is rotated: the old cookie dies, the new one works.
+    const fresh = (ok.res.headers.get('Set-Cookie') ?? '').split(';')[0] ?? '';
+    expect(fresh).not.toBe(a.cookie);
+    expect((await call(env, '/api/admin/me', { cookie: a.cookie })).status).toBe(401);
+    expect((await call(env, '/api/admin/bookings', { cookie: fresh })).status).toBe(200);
     expect((await call(env, '/api/admin/me', { cookie: b.cookie })).status).toBe(401);
     expect((await loginAs(env, 'bar-pepe', 'pepe', 'a much better passphrase')).status).toBe(200);
   });
